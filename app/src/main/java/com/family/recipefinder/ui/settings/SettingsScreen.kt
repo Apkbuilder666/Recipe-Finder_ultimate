@@ -47,7 +47,6 @@ import com.family.recipefinder.data.ModelRepository
 import com.family.recipefinder.data.gemini.AppError
 import com.family.recipefinder.data.gemini.GeminiModel
 import com.family.recipefinder.ui.components.BackLink
-import com.family.recipefinder.ui.components.FilledPillButton
 import com.family.recipefinder.ui.components.Screen
 import com.family.recipefinder.ui.components.TextLink
 import com.family.recipefinder.ui.components.pageWidth
@@ -152,18 +151,22 @@ private fun ApiKeyCard(state: SettingsState, onSave: (String) -> Boolean, onRemo
             keyboardActions = KeyboardActions(onDone = { if (typed.isBlank()) focus.clearFocus() else save() }),
             modifier = Modifier.fillMaxWidth().semantics { contentDescription = hint },
         ) { field ->
-            Box(
+            Row(
                 Modifier.heightIn(min = 48.dp).background(colors.background, shape).border(1.dp, colors.outline, shape).padding(horizontal = 16.dp),
-                contentAlignment = Alignment.CenterStart,
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
             ) {
-                if (typed.isEmpty()) Text(hint, style = AppType.body, color = colors.hint)
-                field()
+                Box(Modifier.weight(1f)) {
+                    if (typed.isEmpty()) Text(hint, style = AppType.body, color = colors.hint)
+                    field()
+                }
+                // Inside the field, because the keyboard covers whatever is below it.
+                if (typed.isNotBlank()) TextLink("Save key", ::save)
             }
         }
         if (refused) {
             Text("That doesn't look like a Gemini key. Copy the whole key and paste it again.", style = AppType.small, color = colors.terracotta)
         }
-        if (typed.isNotBlank()) FilledPillButton("Save key", colors.greenButton, ::save)
         Text("Kept only on this phone, and sent only to Google with each request.", style = AppType.small, color = colors.text)
         Row(horizontalArrangement = Arrangement.spacedBy(24.dp)) {
             TextLink("Get a key", {
