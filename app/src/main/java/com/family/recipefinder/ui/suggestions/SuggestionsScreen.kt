@@ -88,7 +88,10 @@ private fun ErrorPanel(error: AppError, onRetry: () -> Unit, onOpenSettings: () 
                 FilledPillButton("Change ingredients", colors.terracottaButton, onBack)
                 OutlinedPillButton("Try again", onRetry)
             }
-            AppError.Action.NONE -> OutlinedPillButton("Back to ingredients", onBack)
+            AppError.Action.ADD_KEY -> {
+                FilledPillButton("Open Settings", colors.terracottaButton, onOpenSettings)
+                OutlinedPillButton("Try again", onRetry)
+            }
         }
     }
 }

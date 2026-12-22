@@ -7,10 +7,12 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.unit.Density
 import com.family.recipefinder.TestData
 import com.family.recipefinder.data.ModelRepository
@@ -73,7 +75,7 @@ class ScreenshotTest {
     @Test fun suggestions() { show { Suggestions() }; shoot("suggestions") }
     @Test fun suggestionsDark() { show(dark = true) { Suggestions() }; shoot("suggestions_dark") }
     @Test fun recipeDark() { show(dark = true) { Recipe() }; shoot("recipe_dark") }
-    @Test fun settings() { show { SettingsScreen(SettingsState(models = models, loading = false), {}, {}, {}) }; shoot("settings") }
+    @Test fun settings() { show { SettingsScreen(SettingsState(models = models, loading = false), {}, {}, {}, { true }, {}) }; shoot("settings") }
     @Test fun favourites() { show { FavouritesScreen(TestData.recipes, {}, {}) }; shoot("favourites") }
     @Test fun favouritesEmpty() { show { FavouritesScreen(emptyList(), {}, {}) }; shoot("favourites_empty") }
     @Test fun error() { show { Suggestions(SuggestionsState.Failed(AppError.NO_INTERNET)) }; shoot("error_internet") }
@@ -88,8 +90,23 @@ class ScreenshotTest {
 
     @Test
     fun settingsOffline() {
-        show { SettingsScreen(SettingsState(loading = false, error = AppError.NO_INTERNET), {}, {}, {}) }
+        show { SettingsScreen(SettingsState(loading = false, error = AppError.NO_INTERNET), {}, {}, {}, { true }, {}) }
         shoot("settings_offline")
+    }
+
+    @Test
+    fun settingsKey() {
+        show(dark = true) { SettingsScreen(SettingsState(models = models, loading = false, ownKeyEnding = "x7Qk"), {}, {}, {}, { false }, {}) }
+        shoot("settings_key_dark")
+        rule.onNodeWithContentDescription("Paste a new key").performTextInput("too short")
+        rule.onNodeWithText("Save key").performClick()
+        rule.onNodeWithText("That doesn't look like a Gemini key", substring = true).assertIsDisplayed()
+    }
+
+    @Test
+    fun missingKey() {
+        show { SettingsScreen(SettingsState(loading = false, error = AppError.KEY_MISSING), {}, {}, {}, { true }, {}) }
+        shoot("settings_no_key")
     }
 
     @Test

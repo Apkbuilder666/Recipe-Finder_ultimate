@@ -8,6 +8,7 @@ import com.family.recipefinder.TestData
 import com.family.recipefinder.TestData.answer
 import com.family.recipefinder.TestData.interaction
 import com.family.recipefinder.TestData.recipeJson
+import com.family.recipefinder.data.ApiKeyRepository
 import com.family.recipefinder.data.FavouritesRepository
 import com.family.recipefinder.data.ModelRepository
 import com.family.recipefinder.data.PantryRepository
@@ -19,6 +20,7 @@ import com.family.recipefinder.data.local.RecipeDatabase
 import com.family.recipefinder.model.Diet
 import com.family.recipefinder.model.Preferences
 import com.family.recipefinder.ui.pantry.PantryViewModel
+import com.family.recipefinder.ui.settings.SettingsViewModel
 import com.family.recipefinder.ui.suggestions.SuggestionsState
 import com.family.recipefinder.ui.suggestions.SuggestionsViewModel
 import kotlinx.coroutines.Dispatchers
@@ -33,6 +35,7 @@ import mockwebserver3.MockResponse
 import mockwebserver3.MockWebServer
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -52,12 +55,20 @@ class ViewModelTest {
     private lateinit var models: ModelRepository
     private lateinit var suggestions: SuggestionRepository
 
+    private lateinit var keys: ApiKeyRepository
+
+    private fun newKeys(builtIn: String) = ApiKeyRepository(
+        ApplicationProvider.getApplicationContext<Application>().getSharedPreferences(ApiKeyRepository.PREFS_NAME, 0),
+        builtIn,
+    )
+
     @Before
     fun setUp() {
+        keys = newKeys("built-in")
         Dispatchers.setMain(UnconfinedTestDispatcher())
         server.start()
         db = Room.inMemoryDatabaseBuilder(ApplicationProvider.getApplicationContext(), RecipeDatabase::class.java).build()
-        val client = GeminiClient("k", server.url("/").toString(), retryDelaysMillis = emptyList())
+        val client = GeminiClient(keys::current, server.url("/").toString(), retryDelaysMillis = emptyList())
         pantry = PantryRepository(db.selectedIngredients(), db.settings())
         models = ModelRepository(client, db.settings())
         suggestions = SuggestionRepository(client)
@@ -138,6 +149,32 @@ class ViewModelTest {
         enqueue("A", "B", "C")
         SuggestionsViewModel(suggestions, pantry, models, SavedStateHandle()).apply { search() }.settled()
         assertTrue("\"model\":\"gemini-helium\"" in server.takeRequest().body!!.utf8())
+    }
+
+    @Test
+    fun `a key typed in Settings is used at once, remembered and removable`() = run {
+        val list = """{"models":[{"name":"models/gemini-helium","displayName":"H","supportedGenerationMethods":["generateContent"]}]}"""
+        repeat(3) { server.enqueue(MockResponse(body = list)) }
+        val vm = SettingsViewModel(models, keys)
+        vm.state.first { it.models.isNotEmpty() && it.ownKeyEnding == null }
+        assertEquals("built-in", server.takeRequest().headers["x-goog-api-key"])
+
+        assertTrue(vm.saveKey(" AQ.test-key-for-unit\ntests-1234 "))
+        vm.state.first { it.models.isNotEmpty() && it.ownKeyEnding == "1234" }
+        assertEquals("AQ.test-key-for-unittests-1234", server.takeRequest().headers["x-goog-api-key"])
+        assertEquals("AQ.test-key-for-unittests-1234", newKeys("").current())
+
+        vm.removeKey()
+        vm.state.first { it.models.isNotEmpty() && it.ownKeyEnding == null }
+        assertEquals("built-in", server.takeRequest().headers["x-goog-api-key"])
+        assertEquals("", newKeys("").current())
+    }
+
+    @Test
+    fun `text that cannot be a key is refused and the old key stays`() {
+        assertTrue(keys.save("a-perfectly-good-test-key"))
+        listOf("", "short", "a key with ünusual létters inside it", "🔑".repeat(20)).forEach { assertFalse(it, keys.save(it)) }
+        assertEquals("a-perfectly-good-test-key", keys.current())
     }
 
     @Test

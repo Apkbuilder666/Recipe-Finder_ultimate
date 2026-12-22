@@ -118,9 +118,9 @@ fun RecipeFinderNavigation(app: RecipeFinderApp, nav: NavHostController = rememb
             }
         }
         composable(Routes.SETTINGS) {
-            val settings: SettingsViewModel = viewModel(factory = viewModelFactory { initializer { SettingsViewModel(app.models) } })
+            val settings: SettingsViewModel = viewModel(factory = viewModelFactory { initializer { SettingsViewModel(app.models, app.apiKey) } })
             val state by settings.state.collectAsStateWithLifecycle()
-            SettingsScreen(state, dropUnlessResumed { nav.popBackStack() }, settings::choose, settings::refresh)
+            SettingsScreen(state, dropUnlessResumed { nav.popBackStack() }, settings::choose, settings::refresh, settings::saveKey, settings::removeKey)
         }
     }
 }

@@ -28,7 +28,7 @@ data class GeminiModel(val id: String, val name: String)
  * and recommends the Interactions API for new projects.
  */
 class GeminiClient(
-    private val apiKey: String,
+    private val apiKey: () -> String,
     baseUrl: String,
     private val http: OkHttpClient = defaultHttp(),
     private val retryDelaysMillis: List<Long> = listOf(1_000, 3_000),
@@ -76,9 +76,10 @@ class GeminiClient(
     }
 
     private suspend fun execute(request: Request.Builder): String {
-        if (apiKey.isBlank()) throw GeminiException(AppError.KEY_MISSING)
+        val key = apiKey()
+        if (key.isBlank()) throw GeminiException(AppError.KEY_MISSING)
         // A header, not a query parameter, so that the key never ends up in a logged URL.
-        val authorised = request.header("x-goog-api-key", apiKey).build()
+        val authorised = request.header("x-goog-api-key", key).build()
         var attempt = 0
         while (true) {
             val failure = try {

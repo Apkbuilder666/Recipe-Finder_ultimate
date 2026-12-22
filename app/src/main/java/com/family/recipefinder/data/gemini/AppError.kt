@@ -25,14 +25,14 @@ enum class AppError(
         Action.CHANGE_MODEL,
     ),
     KEY_MISSING(
-        "No API key in this app",
-        "This copy was built without a Gemini key. Add GEMINI_API_KEY to local.properties and build it again.",
-        Action.NONE,
+        "Add your Gemini key",
+        "The app needs a Gemini API key to suggest recipes. Add it in Settings.",
+        Action.ADD_KEY,
     ),
     KEY_INVALID(
         "The API key was refused",
-        "Gemini did not accept the key in this app. Check it in Google AI Studio, then build the app again.",
-        Action.NONE,
+        "Gemini did not accept this API key. Check it in Settings. A brand-new key can take a minute to start working.",
+        Action.ADD_KEY,
     ),
     SERVICE_BUSY("Gemini is busy", "The service is overloaded or down. Try again in a few minutes."),
     BLOCKED("Gemini declined this one", "Try removing or renaming an unusual ingredient.", Action.RETRY),
@@ -45,7 +45,7 @@ enum class AppError(
     UNKNOWN("Something went wrong", "Try again. If it keeps happening, choose another model in Settings."),
     ;
 
-    enum class Action { RETRY, CHANGE_MODEL, EDIT_INGREDIENTS, NONE }
+    enum class Action { RETRY, CHANGE_MODEL, EDIT_INGREDIENTS, ADD_KEY }
 }
 
 class GeminiException(val error: AppError, detail: String? = null, cause: Throwable? = null) :

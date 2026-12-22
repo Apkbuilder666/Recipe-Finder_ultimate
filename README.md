@@ -5,18 +5,17 @@ Kotlin, Jetpack Compose, Room. Android 8.0 or newer. No sign-in and no server of
 
 ## Add your key
 
-1. Create a key at [Google AI Studio](https://aistudio.google.com/api-keys).
-2. In the project folder (next to `settings.gradle.kts`), open `local.properties`. Android Studio creates it; if it
-   isn't there, make it.
-3. Add this line, and keep any `sdk.dir` line that is there:
+1. Create a key at [Google AI Studio](https://aistudio.google.com/api-keys), and set a spending limit on its project.
+2. In the app, tap the settings button, paste the key under **Gemini API key** and tap **Save key**.
+   The list of models loads if the key works.
 
-   ```properties
-   GEMINI_API_KEY=your-key-here
-   ```
+The key stays in the app's private storage on that phone and is left out of backups. Each phone needs its own entry.
 
-Git ignores `local.properties`, so the key is never committed. It is, however, **inside every APK you build**, and
-someone who has the APK can extract it. Share the APK only with family, set a spending limit on the key's project,
-and replace the key if a phone or the file goes astray.
+### Or build the key in
+
+To save the family from typing it, add `GEMINI_API_KEY=your-key-here` to `local.properties` (which Git ignores) before
+building. The key is then **inside the APK**, and anyone who has the file can extract it. A key typed in Settings wins over
+the built-in one.
 
 ## Build
 

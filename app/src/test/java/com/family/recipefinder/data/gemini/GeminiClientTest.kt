@@ -42,7 +42,7 @@ class GeminiClientTest {
     fun tearDown() = server.close()
 
     private fun client(key: String) = GeminiClient(
-        key,
+        { key },
         server.url("/").toString(),
         OkHttpClient.Builder().readTimeout(400, TimeUnit.MILLISECONDS).build(),
         retryDelaysMillis = listOf(1, 1),

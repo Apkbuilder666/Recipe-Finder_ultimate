@@ -7,15 +7,13 @@ plugins {
     alias(libs.plugins.ksp)
 }
 
-// The Gemini key lives only in local.properties, which git ignores.
+// Optional: a key built into the app. It lives only in local.properties, which git ignores.
+// Without one, each person adds a key in the app's Settings.
 val localProperties = Properties().apply {
     val text = providers.fileContents(rootProject.layout.projectDirectory.file("local.properties")).asText.orNull
     if (text != null) load(text.reader())
 }
 val geminiApiKey: String = localProperties.getProperty("GEMINI_API_KEY", "").trim()
-if (geminiApiKey.isEmpty()) {
-    logger.warn("GEMINI_API_KEY is not set in local.properties. The app will build, but cannot suggest recipes.")
-}
 
 // Only for testing against a fake server: ./gradlew assembleDebug -PgeminiBaseUrl=http://10.0.2.2:8080/
 val geminiBaseUrl: String = providers.gradleProperty("geminiBaseUrl")
@@ -33,8 +31,8 @@ android {
         applicationId = "com.family.recipefinder"
         minSdk = 26
         targetSdk = 37
-        versionCode = 1
-        versionName = "1.0"
+        versionCode = 2
+        versionName = "1.1"
         buildConfigField("String", "GEMINI_API_KEY", quoted(geminiApiKey))
         buildConfigField("String", "GEMINI_BASE_URL", quoted(geminiBaseUrl))
     }
