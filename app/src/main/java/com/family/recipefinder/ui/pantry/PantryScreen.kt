@@ -34,7 +34,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.SolidColor
-import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
@@ -76,13 +75,13 @@ fun PantryScreen(
     val colors = AppTheme.colors
     val focus = LocalFocusManager.current
     var sheetOpen by rememberSaveable { mutableStateOf(false) }
-    // With the keyboard up on a short or sideways screen, the list needs the room more than the button does.
-    val cramped = WindowInsets.isImeVisible && LocalConfiguration.current.screenHeightDp < 480
+    // While typing, matches and chips need the room more than the button does.
+    val typing = WindowInsets.isImeVisible
 
     Screen(
         topColor = colors.header,
         bottomBar = {
-            AnimatedVisibility(!cramped) {
+            AnimatedVisibility(!typing) {
                 Column {
                     PreferencesLink(state.preferences) { focus.clearFocus(); sheetOpen = true }
                     val count = state.selected.size

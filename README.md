@@ -1,1 +1,72 @@
-# Recipe-Finder_ultimate
+# Recipe Finder
+
+A private Android app that suggests recipes from the ingredients you have, using the Gemini API.
+Kotlin, Jetpack Compose, Room. Android 8.0 or newer. No sign-in and no server of its own.
+
+## Add your key
+
+1. Create a key at [Google AI Studio](https://aistudio.google.com/api-keys).
+2. In the project folder (next to `settings.gradle.kts`), open `local.properties`. Android Studio creates it; if it
+   isn't there, make it.
+3. Add this line, and keep any `sdk.dir` line that is there:
+
+   ```properties
+   GEMINI_API_KEY=your-key-here
+   ```
+
+Git ignores `local.properties`, so the key is never committed. It is, however, **inside every APK you build**, and
+someone who has the APK can extract it. Share the APK only with family, set a spending limit on the key's project,
+and replace the key if a phone or the file goes astray.
+
+## Build
+
+You need Android Studio, or JDK 17+ and the Android SDK (platform 37.2).
+
+```bash
+./gradlew assembleRelease
+```
+
+On Windows, use `gradlew.bat`. The APK is `app/build/outputs/apk/release/app-release.apk`.
+
+It is signed with your computer's debug key (`~/.android/debug.keystore`). Build updates on the same computer, or back up
+that file: a phone refuses an update signed with another key, and uninstalling first deletes the saved favourites.
+Raise `versionCode` in `app/build.gradle.kts` for each update.
+
+## Install
+
+- **By file:** send the APK to the phone (Drive, USB or a chat app), tap it, and allow "Install unknown apps" for that app
+  when asked. Play Protect may warn about an unknown developer.
+- **By USB:** turn on USB debugging, then:
+
+  ```bash
+  adb install -r app/build/outputs/apk/release/app-release.apk
+  ```
+
+## Test
+
+```bash
+./gradlew testDebugUnitTest
+```
+
+This also draws every screen into `app/build/screenshots`.
+
+To try the app against a fake server, build with `./gradlew assembleDebug -PgeminiBaseUrl=http://10.0.2.2:8080/`.
+
+## How it works
+
+| Folder (`app/src/main/java/com/family/recipefinder`) | What is there |
+| --- | --- |
+| `data/gemini` | API client, prompt and JSON schema, parsing and checks, error messages |
+| `data/local`, `data` | Room database, repositories, ingredient list |
+| `model` | Recipe and preferences |
+| `ui` | Theme, shared components, one folder per screen, navigation |
+
+- **API:** the [Interactions API](https://ai.google.dev/gemini-api/docs/interactions) over REST. Google recommends it for new
+  projects and has no supported Android SDK that takes a plain key. `store` is `false`, so requests aren't kept for later turns.
+- **What is sent:** ingredients, preferences and fixed instructions. For "Show different dishes", the dishes already seen are
+  filtered out on the phone, not sent.
+- **Checks:** broken recipes are dropped, and so are dishes that break the diet, time, allergy or extra-item preferences.
+  If fewer than three are left, the app asks once more, so one tap uses one or two requests. The allergy check matches
+  words. It is a safety net, not a guarantee.
+
+Fonts: [Fraunces](third_party/fonts/Fraunces-OFL.txt) and [Nunito](third_party/fonts/Nunito-OFL.txt), SIL Open Font License.

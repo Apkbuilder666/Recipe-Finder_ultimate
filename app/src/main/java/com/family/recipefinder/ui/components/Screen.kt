@@ -28,6 +28,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.focusTarget
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalView
@@ -50,7 +51,8 @@ fun Screen(
     content: @Composable ColumnScope.() -> Unit,
 ) {
     StatusBarIcons(dark = topColor.luminance() > 0.35f)
-    Box(modifier.fillMaxSize().background(AppTheme.colors.background)) {
+    // Before Android 9 the system focuses the first text field at launch, which opens the keyboard. The page takes it instead.
+    Box(modifier.fillMaxSize().focusTarget().background(AppTheme.colors.background)) {
         Column(Modifier.fillMaxSize().imePadding()) {
             Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState())) {
                 content()

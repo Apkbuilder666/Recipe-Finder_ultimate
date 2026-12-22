@@ -29,6 +29,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.focusTarget
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
@@ -66,7 +67,8 @@ fun PreferencesSheet(preferences: Preferences, onChange: (Preferences) -> Unit, 
 fun PreferencesContent(preferences: Preferences, onChange: (Preferences) -> Unit, onDone: () -> Unit) {
     val colors = AppTheme.colors
     Column(
-        Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = PageMargin).padding(bottom = PageMargin),
+        // focusTarget: as in Screen, so that Android 8 doesn't jump to the allergy field when the sheet opens.
+        Modifier.fillMaxWidth().focusTarget().verticalScroll(rememberScrollState()).padding(horizontal = PageMargin).padding(bottom = PageMargin),
         verticalArrangement = Arrangement.spacedBy(20.dp),
     ) {
         Text("Preferences", style = AppType.screenTitle, color = colors.text, modifier = Modifier.semantics { heading() })
