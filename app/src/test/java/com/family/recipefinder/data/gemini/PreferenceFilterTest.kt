@@ -15,7 +15,10 @@ import org.junit.Test
 class PreferenceFilterTest {
 
     private fun titles(preferences: Preferences, list: List<com.family.recipefinder.model.Recipe> = recipes) =
-        PreferenceFilter.apply(list, preferences).map { it.title }
+        fitting(list, preferences).map { it.title }
+
+    private fun fitting(list: List<com.family.recipefinder.model.Recipe>, preferences: Preferences) =
+        list.map(PreferenceFilter::correctVeg).filter { PreferenceFilter.problem(it, preferences) == null }
 
     private fun with(vararg items: String) = tomatoPappu.copy(ingredients = items.map { RecipeIngredient(it) }, steps = listOf("Cook."))
 
@@ -40,7 +43,7 @@ class PreferenceFilterTest {
     fun `a dish wrongly marked veg is caught`() {
         val eggCurry = with("Eggs", "Onion")
         assertEquals(emptyList<String>(), titles(Preferences(diet = Diet.VEG), listOf(eggCurry)))
-        assertFalse(PreferenceFilter.apply(listOf(eggCurry), Preferences()).single().isVeg)
+        assertFalse(PreferenceFilter.correctVeg(eggCurry).isVeg)
         assertEquals(1, titles(Preferences(diet = Diet.VEG), listOf(with("Eggplant"))).size)
     }
 

@@ -86,7 +86,7 @@ class GeminiClientTest {
             Time: at most 30 minutes in total
             Servings: 4
             Allergies: Nuts
-            Extra ingredients: at most 2 that are not listed.
+            Extra ingredients: at most 2 per dish that are not listed. Spices count, so leave out optional ones.
             """.trimIndent(),
             body.getValue("input").jsonPrimitive.content,
         )
@@ -108,6 +108,57 @@ class GeminiClientTest {
         enqueue(interaction(answer(recipeJson("Curd Rice"))))
         enqueue("""{"error":{"code":"quota_exceeded","message":"x"}}""", 429)
         assertEquals(listOf("Curd Rice"), suggest().recipes.map { it.title })
+    }
+
+    @Test
+    fun `asks without the schema when a model refuses it`() {
+        enqueue("""{"error":{"code":"invalid_request","message":"The schema for this model produces a constraint that has too many states."}}""", 400)
+        enqueue(interaction("Here you go:\n```json\n" + answer(recipeJson("Curd Rice"), recipeJson("Pulihora"), recipeJson("Dosa")) + "\n```"))
+        assertEquals(3, suggest().recipes.size)
+        assertTrue("response_format" in server.takeRequest().body!!.utf8())
+        val second = server.takeRequest().body!!.utf8()
+        assertFalse("response_format" in second)
+        assertTrue("in_pantry" in second)
+    }
+
+    @Test
+    fun `a refusal that is not about the format is reported with Google's words`() {
+        repeat(2) { enqueue("""{"error":{"code":"invalid_request","message":"Something odd about test-key"}}""", 400) }
+        try {
+            suggest()
+            throw AssertionError("Expected a failure")
+        } catch (e: GeminiException) {
+            assertEquals("HTTP 400 · invalid_request · Something odd about [key]", e.detail)
+        }
+        assertEquals(2, server.requestCount)
+    }
+
+    @Test
+    fun `a bad key is not asked twice`() {
+        enqueue("""{"error":{"code":400,"status":"INVALID_ARGUMENT","message":"API key not valid. Please pass a valid API key."}}""", 400)
+        assertEquals(AppError.KEY_INVALID, errorOf { suggest() })
+        assertEquals(1, server.requestCount)
+    }
+
+    @Test
+    fun `the schema has none of the bounds that multiply its size`() {
+        val schema = RecipePrompt.SCHEMA.toString()
+        listOf("minItems", "maxItems", "minimum", "maximum").forEach { assertFalse(it, it in schema) }
+    }
+
+    @Test
+    fun `items the cook has are not missing, whatever the model says`() {
+        val everythingWrong = listOf("Cooked rice" to false, "Fresh curd (thick)" to false, "Salt" to false, "Turmeric, salt and oil" to false)
+        enqueue(interaction(answer(*Array(3) { recipeJson("Dish $it", ingredients = everythingWrong) })))
+        assertEquals(List(3) { emptyList<String>() }, suggest(Preferences(extras = Extras.ONLY_MINE)).recipes.map { it.missing })
+    }
+
+    @Test
+    fun `when every dish needs more extras, the closest are shown, but never for only my items`() {
+        fun needing(count: Int) = recipeJson("Needs $count", ingredients = List(count) { "Spice ${'a' + it}" to false })
+        repeat(4) { enqueue(interaction(answer(needing(5), needing(3), needing(4), needing(6)))) }
+        assertEquals(listOf("Needs 3", "Needs 4", "Needs 5"), suggest().recipes.map { it.title })
+        assertEquals(AppError.NO_MATCH, errorOf { suggest(Preferences(extras = Extras.ONLY_MINE)) })
     }
 
     @Test

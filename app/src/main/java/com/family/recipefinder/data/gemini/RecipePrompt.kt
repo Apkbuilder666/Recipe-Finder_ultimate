@@ -49,29 +49,33 @@ internal object RecipePrompt {
         add(
             when (preferences.extras) {
                 Extras.ONLY_MINE -> "Extra ingredients: none. Use only the ingredients listed and the staples."
-                Extras.ALLOW_FEW -> "Extra ingredients: at most ${preferences.extras.maxMissing} that are not listed."
+                Extras.ALLOW_FEW -> "Extra ingredients: at most ${preferences.extras.maxMissing} per dish that are not listed. Spices count, so leave out optional ones."
             },
         )
         VARIETY[round % VARIETY.size].takeIf { it.isNotEmpty() }?.let { add("Variety: $it") }
     }.joinToString("\n")
 
+    /**
+     * Deliberately without minItems, maxItems, minimum and maximum. Google turns the schema into a state machine with a
+     * size limit, those bounds multiply its size, and a schema over the limit is refused. RecipeParser checks them instead.
+     */
     val SCHEMA: JsonObject = Json.parseToJsonElement(
         """
         {
           "type": "object",
           "properties": {
             "recipes": {
-              "type": "array", "minItems": 3, "maxItems": 5,
+              "type": "array",
               "items": {
                 "type": "object",
                 "properties": {
                   "title": {"type": "string"},
-                  "minutes": {"type": "integer", "minimum": 1, "maximum": 1440},
+                  "minutes": {"type": "integer"},
                   "difficulty": {"type": "string", "enum": ["Easy", "Medium", "Hard"]},
                   "is_veg": {"type": "boolean"},
-                  "servings": {"type": "integer", "minimum": 1},
+                  "servings": {"type": "integer"},
                   "ingredients": {
-                    "type": "array", "minItems": 1,
+                    "type": "array",
                     "items": {
                       "type": "object",
                       "properties": {
@@ -82,7 +86,7 @@ internal object RecipePrompt {
                       "required": ["item", "amount", "in_pantry"]
                     }
                   },
-                  "steps": {"type": "array", "minItems": 1, "items": {"type": "string"}}
+                  "steps": {"type": "array", "items": {"type": "string"}}
                 },
                 "required": ["title", "minutes", "difficulty", "is_veg", "servings", "ingredients", "steps"]
               }

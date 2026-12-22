@@ -18,13 +18,20 @@ internal object RecipeParser {
 
     fun parse(text: String): List<Recipe> {
         val items = try {
-            json.decodeFromString<Answer>(text).recipes
+            json.decodeFromString<Answer>(jsonObjectIn(text)).recipes
         } catch (e: SerializationException) {
-            throw GeminiException(AppError.BAD_RESPONSE, cause = e)
+            throw GeminiException(AppError.BAD_RESPONSE, "The reply was not the expected JSON", e)
         }
         val recipes = items.mapNotNull(::toRecipe).distinctBy { it.id }
-        if (recipes.isEmpty()) throw GeminiException(AppError.BAD_RESPONSE, "No valid recipe among ${items.size}")
+        if (recipes.isEmpty()) throw GeminiException(AppError.BAD_RESPONSE, "None of ${items.size} recipes was complete")
         return recipes
+    }
+
+    /** Without an enforced schema, some models wrap the JSON in a code fence or add a sentence. */
+    private fun jsonObjectIn(text: String): String {
+        val start = text.indexOf('{')
+        val end = text.lastIndexOf('}')
+        return if (start in 0..<end) text.substring(start, end + 1) else text
     }
 
     private fun toRecipe(element: JsonElement): Recipe? {
@@ -35,7 +42,7 @@ internal object RecipeParser {
         }
         val title = raw.title.tidy()
         val ingredients = raw.ingredients
-            .map { RecipeIngredient(it.item.tidy(), it.amount.tidy(), it.inPantry) }
+            .map { RecipeIngredient(it.item.tidy(), it.amount.orEmpty().tidy(), it.inPantry) }
             .filter { it.item.isNotEmpty() }
         val steps = raw.steps.map { it.tidy().replace(LEADING_NUMBER, "") }.filter { it.isNotEmpty() }
         val difficulty = Difficulty.entries.find { it.label.equals(raw.difficulty.trim(), ignoreCase = true) }
@@ -85,7 +92,7 @@ internal object RecipeParser {
     @Serializable
     private class RawIngredient(
         val item: String,
-        val amount: String = "",
+        val amount: String? = null,
         @SerialName("in_pantry") val inPantry: Boolean,
     )
 }

@@ -9,11 +9,13 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.family.recipefinder.data.gemini.AppError
 import com.family.recipefinder.model.Recipe
@@ -61,7 +63,7 @@ fun SuggestionsScreen(
                         OutlinedPillButton("Show different dishes", onShowDifferent)
                     }
 
-                    is SuggestionsState.Failed -> ErrorPanel(shown.error, onShowDifferent, onOpenSettings, onBack)
+                    is SuggestionsState.Failed -> ErrorPanel(shown.error, shown.detail, onShowDifferent, onOpenSettings, onBack)
 
                     SuggestionsState.Empty -> MessagePanel(
                         Art.EMPTY_POT,
@@ -75,7 +77,7 @@ fun SuggestionsScreen(
 }
 
 @Composable
-private fun ErrorPanel(error: AppError, onRetry: () -> Unit, onOpenSettings: () -> Unit, onBack: () -> Unit) {
+private fun ErrorPanel(error: AppError, detail: String?, onRetry: () -> Unit, onOpenSettings: () -> Unit, onBack: () -> Unit) {
     val colors = AppTheme.colors
     MessagePanel(Art.TIPPED_POT, error.title, error.message) {
         when (error.action) {
@@ -91,6 +93,17 @@ private fun ErrorPanel(error: AppError, onRetry: () -> Unit, onOpenSettings: () 
             AppError.Action.ADD_KEY -> {
                 FilledPillButton("Open Settings", colors.terracottaButton, onOpenSettings)
                 OutlinedPillButton("Try again", onRetry)
+            }
+        }
+        if (detail != null) {
+            SelectionContainer {
+                Text(
+                    "Details: $detail",
+                    style = AppType.small,
+                    color = colors.hint,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
+                )
             }
         }
     }

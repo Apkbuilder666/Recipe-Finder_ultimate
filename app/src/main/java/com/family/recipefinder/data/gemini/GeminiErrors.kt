@@ -47,6 +47,21 @@ internal object GeminiErrors {
         }
     }
 
+    /** What Google said, e.g. "HTTP 400 · invalid_request · Schema is too complex". */
+    fun detail(httpStatus: Int, body: String): String {
+        val error = errorObject(body)
+        val message = (error?.get("message") as? JsonPrimitive)?.contentOrNull?.replace(Regex("\\s+"), " ")?.take(MAX_DETAIL)
+        return listOfNotNull("HTTP $httpStatus", error?.code()?.takeIf { it.isNotEmpty() }, message).joinToString(" · ")
+    }
+
+    /** Whether a refusal could be about the output format, which not every model accepts. */
+    fun mayBeAboutFormat(httpStatus: Int, body: String): Boolean {
+        val code = errorObject(body)?.code().orEmpty()
+        return httpStatus == 400 && code != "failed_precondition" && fromHttp(httpStatus, body).let {
+            it != AppError.KEY_INVALID && it != AppError.BLOCKED
+        }
+    }
+
     fun fromIo(e: IOException): AppError =
         if (e is InterruptedIOException) AppError.TIMEOUT else AppError.NO_INTERNET
 
@@ -65,6 +80,7 @@ internal object GeminiErrors {
         return value?.contentOrNull.orEmpty().lowercase()
     }
 
+    private const val MAX_DETAIL = 300
     private val ZERO_LIMIT = Regex("""limit: 0(?![\d.])""")
     private val BLOCKED_CODES =
         setOf("safety", "recitation", "language", "prohibited_content", "spii", "blocklist", "content_blocked")

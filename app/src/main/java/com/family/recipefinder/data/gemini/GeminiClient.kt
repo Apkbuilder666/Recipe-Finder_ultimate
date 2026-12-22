@@ -35,18 +35,49 @@ class GeminiClient(
 ) {
     private val base = baseUrl.toHttpUrl()
 
-    /** Returns the model's text, which should be JSON matching [schema]. */
-    suspend fun generateJson(model: String, instruction: String, input: String, schema: JsonObject): String {
+    /**
+     * Returns the model's text, which should be JSON matching [schema].
+     *
+     * Models differ in how complex a schema they accept. When one refuses the request, or when [enforceSchema] is off,
+     * the schema goes into the instructions instead, so the caller must check the answer either way.
+     */
+    suspend fun generateJson(
+        model: String,
+        instruction: String,
+        input: String,
+        schema: JsonObject,
+        enforceSchema: Boolean = true,
+    ): String {
+        if (enforceSchema) {
+            try {
+                return generate(model, instruction, input, schema)
+            } catch (_: FormatRefusedException) {
+                // Fall through and ask without it.
+            }
+        }
+        val described = "$instruction\nReply with one JSON object and nothing else: no code fence, no comments. JSON schema: $schema"
+        return try {
+            generate(model, described, input, schema = null)
+        } catch (e: FormatRefusedException) {
+            throw e.reason
+        }
+    }
+
+    private class FormatRefusedException(val reason: GeminiException) : Exception(reason)
+
+    private suspend fun generate(model: String, instruction: String, input: String, schema: JsonObject?): String {
         val body = buildJsonObject {
             put("model", model)
             put("system_instruction", instruction)
             put("input", input)
             // Nothing is kept on Google's servers for later turns.
             put("store", false)
-            putJsonObject("response_format") {
-                put("type", "text")
-                put("mime_type", "application/json")
-                put("schema", schema)
+            if (schema != null) {
+                putJsonObject("response_format") {
+                    put("type", "text")
+                    put("mime_type", "application/json")
+                    put("schema", schema)
+                }
             }
         }
         val request = Request.Builder()
@@ -64,7 +95,11 @@ class GeminiClient(
         do {
             val url = base.newBuilder().addPathSegments("v1beta/models").addQueryParameter("pageSize", "1000")
             pageToken?.let { url.addQueryParameter("pageToken", it) }
-            val response = execute(Request.Builder().url(url.build()))
+            val response = try {
+                execute(Request.Builder().url(url.build()))
+            } catch (e: FormatRefusedException) {
+                throw e.reason
+            }
             pageToken = parsing {
                 val page = Json.parseToJsonElement(response).jsonObject
                 models += textModels(page)
@@ -86,9 +121,11 @@ class GeminiClient(
                 val response = http.newCall(authorised).executeAsync()
                 val (status, text) = withContext(Dispatchers.IO) { response.use { it.code to it.body.string() } }
                 if (status in 200..299) return text
-                GeminiException(GeminiErrors.fromHttp(status, text), "HTTP $status")
+                val refusal = GeminiException(GeminiErrors.fromHttp(status, text), GeminiErrors.detail(status, text).replace(key, "[key]"))
+                if (GeminiErrors.mayBeAboutFormat(status, text)) throw FormatRefusedException(refusal)
+                refusal
             } catch (e: IOException) {
-                GeminiException(GeminiErrors.fromIo(e), cause = e)
+                GeminiException(GeminiErrors.fromIo(e), e.javaClass.simpleName, e)
             }
             if (failure.error != AppError.SERVICE_BUSY || attempt >= retryDelaysMillis.size) throw failure
             delay(retryDelaysMillis[attempt++])
@@ -141,7 +178,7 @@ class GeminiClient(
         private inline fun <T> parsing(block: () -> T): T = try {
             block()
         } catch (e: IllegalArgumentException) { // Includes SerializationException
-            throw GeminiException(AppError.BAD_RESPONSE, cause = e)
+            throw GeminiException(AppError.BAD_RESPONSE, "The reply had an unexpected shape", e)
         }
     }
 }

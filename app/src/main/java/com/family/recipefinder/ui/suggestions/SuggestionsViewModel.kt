@@ -21,7 +21,7 @@ sealed interface SuggestionsState {
     data object Empty : SuggestionsState
     data object Loading : SuggestionsState
     data class Ready(val recipes: List<Recipe>) : SuggestionsState
-    data class Failed(val error: AppError) : SuggestionsState
+    data class Failed(val error: AppError, val detail: String? = null) : SuggestionsState
 }
 
 /** Shared by the Suggestions and Recipe screens. Results survive Android closing the app in the background. */
@@ -61,9 +61,10 @@ class SuggestionsViewModel(
                 _state.value = SuggestionsState.Empty
                 return@launch
             }
+            val model = models.chosen.first().id
             _state.value = try {
                 val result = suggestions.suggest(
-                    model = models.chosen.first().id,
+                    model = model,
                     ingredients = ingredients,
                     preferences = pantry.preferences.first(),
                     alreadyShown = shown,
@@ -76,7 +77,7 @@ class SuggestionsViewModel(
                 saved[ROUND] = round
                 SuggestionsState.Ready(result.recipes)
             } catch (e: GeminiException) {
-                SuggestionsState.Failed(e.error)
+                SuggestionsState.Failed(e.error, listOfNotNull(model, e.detail).joinToString(" · "))
             }
         }
     }

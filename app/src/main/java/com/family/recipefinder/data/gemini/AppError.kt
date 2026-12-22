@@ -48,5 +48,6 @@ enum class AppError(
     enum class Action { RETRY, CHANGE_MODEL, EDIT_INGREDIENTS, ADD_KEY }
 }
 
-class GeminiException(val error: AppError, detail: String? = null, cause: Throwable? = null) :
+/** @param detail the technical reason, shown small under the message so that a problem can be reported exactly. */
+class GeminiException(val error: AppError, val detail: String? = null, cause: Throwable? = null) :
     Exception(detail ?: error.name, cause)

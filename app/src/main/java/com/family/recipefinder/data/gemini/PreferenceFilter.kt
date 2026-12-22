@@ -10,19 +10,27 @@ import com.family.recipefinder.model.Recipe
  */
 internal object PreferenceFilter {
 
-    fun apply(recipes: List<Recipe>, preferences: Preferences): List<Recipe> = recipes
-        .map { if (it.isVeg && it.mentions(NON_VEG)) it.copy(isVeg = false) else it }
-        .filter { recipe ->
-            val dietFits = when (preferences.diet) {
-                Diet.VEG -> recipe.isVeg
-                Diet.NON_VEG -> !recipe.isVeg
-                Diet.ANY -> true
-            }
-            dietFits &&
-                recipe.minutes <= (preferences.maxMinutes ?: Int.MAX_VALUE) &&
-                recipe.missing.size <= preferences.extras.maxMissing &&
-                preferences.allergies.none { recipe.contains(it) }
+    enum class Problem(val label: String) {
+        ALLERGY("allergy"), DIET("diet"), TIME("too slow"), EXTRAS("too many extras")
+    }
+
+    fun correctVeg(recipe: Recipe): Recipe = if (recipe.isVeg && recipe.mentions(NON_VEG)) recipe.copy(isVeg = false) else recipe
+
+    /** The first preference that the dish breaks, the most serious first, or null when it fits. */
+    fun problem(recipe: Recipe, preferences: Preferences): Problem? {
+        val dietFits = when (preferences.diet) {
+            Diet.VEG -> recipe.isVeg
+            Diet.NON_VEG -> !recipe.isVeg
+            Diet.ANY -> true
         }
+        return when {
+            preferences.allergies.any { recipe.contains(it) } -> Problem.ALLERGY
+            !dietFits -> Problem.DIET
+            recipe.minutes > (preferences.maxMinutes ?: Int.MAX_VALUE) -> Problem.TIME
+            recipe.missing.size > preferences.extras.maxMissing -> Problem.EXTRAS
+            else -> null
+        }
+    }
 
     private fun Recipe.contains(allergy: String): Boolean {
         val key = allergy.trim().lowercase()

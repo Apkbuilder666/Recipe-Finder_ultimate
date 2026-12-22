@@ -31,8 +31,8 @@ android {
         applicationId = "com.family.recipefinder"
         minSdk = 26
         targetSdk = 37
-        versionCode = 2
-        versionName = "1.1"
+        versionCode = 3
+        versionName = "1.2"
         buildConfigField("String", "GEMINI_API_KEY", quoted(geminiApiKey))
         buildConfigField("String", "GEMINI_BASE_URL", quoted(geminiBaseUrl))
     }

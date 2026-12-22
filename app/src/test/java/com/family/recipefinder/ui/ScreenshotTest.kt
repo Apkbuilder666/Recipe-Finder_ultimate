@@ -79,7 +79,7 @@ class ScreenshotTest {
     @Test fun favourites() { show { FavouritesScreen(TestData.recipes, {}, {}) }; shoot("favourites") }
     @Test fun favouritesEmpty() { show { FavouritesScreen(emptyList(), {}, {}) }; shoot("favourites_empty") }
     @Test fun error() { show { Suggestions(SuggestionsState.Failed(AppError.NO_INTERNET)) }; shoot("error_internet") }
-    @Test fun errorModelDark() { show(dark = true) { Suggestions(SuggestionsState.Failed(AppError.MODEL_UNAVAILABLE)) }; shoot("error_model_dark") }
+    @Test fun errorModelDark() { show(dark = true) { Suggestions(SuggestionsState.Failed(AppError.MODEL_UNAVAILABLE, "gemini-x · HTTP 404 · model_not_found · The model was not found.")) }; shoot("error_model_dark") }
 
     @Test
     fun recipe() {

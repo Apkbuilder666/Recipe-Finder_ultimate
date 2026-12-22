@@ -126,7 +126,7 @@ class ViewModelTest {
         val vm = SuggestionsViewModel(suggestions, pantry, models, SavedStateHandle())
         server.enqueue(MockResponse(code = 429, body = """{"error":{"code":"quota_exceeded","message":"x"}}"""))
         vm.search()
-        assertEquals(SuggestionsState.Failed(AppError.QUOTA_EXCEEDED), vm.settled())
+        assertEquals(SuggestionsState.Failed(AppError.QUOTA_EXCEEDED, "gemini-3.5-flash-lite · HTTP 429 · quota_exceeded · x"), vm.settled())
         enqueue("A", "B", "C")
         vm.showDifferent()
         assertTrue(vm.settled() is SuggestionsState.Ready)
