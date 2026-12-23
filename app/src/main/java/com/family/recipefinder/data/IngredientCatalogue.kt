@@ -84,6 +84,9 @@ object IngredientCatalogue {
         return (starts + fromAlias + wordStarts).distinct().filterNot { it in exclude }.take(limit)
     }
 
+    /** Whether the chip is always on the Pantry. */
+    fun isStandard(name: String) = groups.any { name in it.common }
+
     fun groupOf(name: String): IngredientGroup? = groups.find { name in it.common || name in it.more }
 
     private const val MAX_NAME_LENGTH = 40

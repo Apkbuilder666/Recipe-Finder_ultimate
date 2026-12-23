@@ -80,6 +80,8 @@ fun RecipeFinderNavigation(app: RecipeFinderApp, nav: NavHostController = rememb
                 onPick = pantry::pick,
                 onToggle = pantry::toggle,
                 onToggleExpanded = pantry::toggleExpanded,
+                onForget = pantry::forget,
+                onToggleRemoving = pantry::toggleRemoving,
                 onPreferences = pantry::setPreferences,
                 onFind = dropUnlessResumed {
                     suggestions.search()

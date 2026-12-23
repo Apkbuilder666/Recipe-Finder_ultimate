@@ -69,7 +69,7 @@ class ViewModelTest {
         server.start()
         db = Room.inMemoryDatabaseBuilder(ApplicationProvider.getApplicationContext(), RecipeDatabase::class.java).build()
         val client = GeminiClient(keys::current, server.url("/").toString(), retryDelaysMillis = emptyList())
-        pantry = PantryRepository(db.selectedIngredients(), db.settings())
+        pantry = PantryRepository(db.ingredients(), db.settings())
         models = ModelRepository(client, db.settings())
         suggestions = SuggestionRepository(client)
     }
@@ -104,8 +104,26 @@ class ViewModelTest {
     }
 
     @Test
+    fun `added ingredients stay when unticked, until they are removed`() = run {
+        val first = PantryViewModel(pantry)
+        first.onQueryChange("dragon fruit, okra, tomato,")
+        first.state.first { it.selected == setOf("Dragon fruit", "Okra", "Tomato") }
+        listOf("Dragon fruit", "Okra", "Tomato").forEach(first::toggle)
+        first.state.first { it.selected.isEmpty() }
+
+        val later = PantryViewModel(pantry)
+        val state = later.state.first { it.loaded }
+        assertEquals(listOf("Dragon fruit"), state.groups.first { it.title == "Your items" }.names)
+        assertTrue("Okra" in state.groups.first { it.title == "Vegetables" }.names)
+        assertEquals("Standard chips are not added ones", setOf("Dragon fruit", "Okra"), state.added)
+
+        later.forget("Dragon fruit")
+        later.state.first { it.added == setOf("Okra") && it.groups.none { group -> group.title == "Your items" } }
+    }
+
+    @Test
     fun `search, different dishes, and coming back after the app was closed`() = run {
-        pantry.add("Rice")
+        pantry.select("Rice")
         val saved = SavedStateHandle()
         val vm = SuggestionsViewModel(suggestions, pantry, models, saved)
         enqueue("A", "B", "C")
@@ -122,7 +140,7 @@ class ViewModelTest {
 
     @Test
     fun `failure is shown and trying again works`() = run {
-        pantry.add("Rice")
+        pantry.select("Rice")
         val vm = SuggestionsViewModel(suggestions, pantry, models, SavedStateHandle())
         server.enqueue(MockResponse(code = 429, body = """{"error":{"code":"quota_exceeded","message":"x"}}"""))
         vm.search()
@@ -145,7 +163,7 @@ class ViewModelTest {
         assertEquals(ModelRepository.DEFAULT, models.chosen.first())
         models.choose(GeminiModel("gemini-helium", "Gemini Helium"))
         assertEquals(GeminiModel("gemini-helium", "Gemini Helium"), models.chosen.first())
-        pantry.add("Rice")
+        pantry.select("Rice")
         enqueue("A", "B", "C")
         SuggestionsViewModel(suggestions, pantry, models, SavedStateHandle()).apply { search() }.settled()
         assertTrue("\"model\":\"gemini-helium\"" in server.takeRequest().body!!.utf8())

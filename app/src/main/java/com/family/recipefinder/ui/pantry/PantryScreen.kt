@@ -49,6 +49,7 @@ import com.family.recipefinder.R
 import com.family.recipefinder.model.Preferences
 import com.family.recipefinder.ui.components.ChoiceChip
 import com.family.recipefinder.ui.components.FilledPillButton
+import com.family.recipefinder.ui.components.RemoveChip
 import com.family.recipefinder.ui.components.RoundIconButton
 import com.family.recipefinder.ui.components.Screen
 import com.family.recipefinder.ui.components.TextLink
@@ -67,6 +68,8 @@ fun PantryScreen(
     onPick: (String) -> Unit,
     onToggle: (String) -> Unit,
     onToggleExpanded: () -> Unit,
+    onForget: (String) -> Unit,
+    onToggleRemoving: () -> Unit,
     onPreferences: (Preferences) -> Unit,
     onFind: () -> Unit,
     onOpenFavourites: () -> Unit,
@@ -130,12 +133,21 @@ fun PantryScreen(
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                         verticalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
-                        group.names.forEach { name -> ChoiceChip(name, name in state.selected, { onToggle(name) }) }
+                        group.names.forEach { name ->
+                            if (state.removing && name in state.added) {
+                                RemoveChip(name, { onForget(name) })
+                            } else {
+                                ChoiceChip(name, name in state.selected, { onToggle(name) })
+                            }
+                        }
                     }
                 }
             }
             if (state.loaded) {
-                TextLink(if (state.expanded) "Show fewer ingredients" else "Show more ingredients", onToggleExpanded)
+                Column {
+                    TextLink(if (state.expanded) "Show fewer ingredients" else "Show more ingredients", onToggleExpanded)
+                    if (state.added.isNotEmpty()) TextLink(if (state.removing) "Done removing" else "Remove items I added", onToggleRemoving)
+                }
             }
         }
         Spacer(Modifier.height(8.dp))

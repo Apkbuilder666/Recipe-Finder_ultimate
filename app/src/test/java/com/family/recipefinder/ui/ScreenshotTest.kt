@@ -73,7 +73,7 @@ class ScreenshotTest {
 
     @Composable
     private fun Pantry(selected: List<String> = this.selected, query: String = "") = PantryScreen(
-        PantryViewModel.pantryState(query, false, emptySet(), selected, Preferences()), query, {}, {}, {}, {}, {}, {}, {}, {}, {},
+        PantryViewModel.pantryState(query, false, emptySet(), selected, Preferences()), query, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {},
     )
 
     @Composable
@@ -126,6 +126,13 @@ class ScreenshotTest {
         usePhoto()
         show(fontScale = 1.3f) { Suggestions() }
         rule.onNodeWithText("Show different dishes").performScrollTo().assertIsDisplayed()
+    }
+
+    @Test
+    fun pantryRemoving() {
+        val state = PantryViewModel.pantryState("", false, setOf("Dragon fruit", "Okra"), selected + "Okra", Preferences(), removing = true)
+        show { PantryScreen(state, "", {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}) }
+        shoot("pantry_removing")
     }
 
     @Test

@@ -145,6 +145,27 @@ fun ChoiceChip(text: String, selected: Boolean, onClick: () -> Unit, modifier: M
     }
 }
 
+/** An ingredient that a tap takes off the Pantry. */
+@Composable
+fun RemoveChip(text: String, onRemove: () -> Unit, modifier: Modifier = Modifier) {
+    val colors = AppTheme.colors
+    val shape = RoundedCornerShape(22.dp)
+    Row(
+        modifier
+            .heightIn(min = 44.dp)
+            .clip(shape)
+            .background(colors.card)
+            .border(1.5.dp, colors.terracotta, shape)
+            .clickable(role = Role.Button, onClickLabel = "Remove $text", onClick = onRemove)
+            .padding(horizontal = 16.dp, vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        Text(text, style = AppType.chip, color = colors.terracotta)
+        Icon(painterResource(R.drawable.ic_close), contentDescription = null, tint = colors.terracotta, modifier = Modifier.size(12.dp))
+    }
+}
+
 /** The rounded card with a coloured title band. [showMissing] is off for favourites, where the pantry may have changed. */
 @Composable
 fun RecipeCard(

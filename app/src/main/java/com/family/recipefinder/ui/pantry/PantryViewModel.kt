@@ -26,6 +26,9 @@ data class PantryState(
     val selected: Set<String> = emptySet(),
     val groups: List<ChipGroup> = emptyList(),
     val expanded: Boolean = false,
+    /** Ingredients that can be taken off the Pantry, and whether that is being done now. */
+    val added: Set<String> = emptySet(),
+    val removing: Boolean = false,
     val preferences: Preferences = Preferences(),
 )
 
@@ -37,17 +40,17 @@ class PantryViewModel(private val repository: PantryRepository) : ViewModel() {
     private val query = MutableStateFlow("")
     private val expanded = MutableStateFlow(false)
 
-    /** Chips stay put when they are unselected, so a mistaken tap is easy to undo. */
-    private val seen = MutableStateFlow<Set<String>>(emptySet())
+    private val removing = MutableStateFlow(false)
 
     val state: StateFlow<PantryState> =
-        combine(query, expanded, seen, repository.selected, repository.preferences) { query, expanded, seen, selected, prefs ->
-            pantryState(query, expanded, seen, selected, prefs)
+        combine(
+            combine(query, expanded, removing, ::Triple),
+            repository.added,
+            repository.selected,
+            repository.preferences,
+        ) { (query, expanded, removing), added, selected, prefs ->
+            pantryState(query, expanded, added.toSet(), selected, prefs, removing)
         }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), PantryState())
-
-    init {
-        viewModelScope.launch { repository.selected.collect { names -> seen.update { it + names } } }
-    }
 
     fun onQueryChange(text: String) {
         // A comma finishes an ingredient, so "rice, dal, onion" can be typed or pasted in one go.
@@ -68,9 +71,15 @@ class PantryViewModel(private val repository: PantryRepository) : ViewModel() {
 
     fun toggle(name: String) {
         viewModelScope.launch {
-            if (name in state.value.selected) repository.remove(name) else repository.add(name)
+            if (name in state.value.selected) repository.unselect(name) else repository.select(name)
         }
     }
+
+    fun forget(name: String) {
+        viewModelScope.launch { repository.forget(name) }
+    }
+
+    fun toggleRemoving() = removing.update { !it }
 
     fun toggleExpanded() = expanded.update { !it }
 
@@ -85,19 +94,20 @@ class PantryViewModel(private val repository: PantryRepository) : ViewModel() {
 
     private fun add(typed: String) {
         val name = IngredientCatalogue.normalise(typed) ?: return
-        viewModelScope.launch { repository.add(name) }
+        viewModelScope.launch { repository.select(name) }
     }
 
     companion object {
         internal fun pantryState(
             query: String,
             expanded: Boolean,
-            seen: Set<String>,
+            added: Set<String>,
             selected: List<String>,
             preferences: Preferences,
+            removing: Boolean = false,
         ): PantryState {
             val chosen = selected.toSet()
-            val visible = seen + chosen
+            val visible = added + chosen
             val catalogueGroups = IngredientCatalogue.groups.map { group ->
                 ChipGroup(group.title, group.common + if (expanded) group.more else group.more.filter { it in visible })
             }
@@ -110,6 +120,8 @@ class PantryViewModel(private val repository: PantryRepository) : ViewModel() {
                 selected = chosen,
                 groups = (listOf(ChipGroup("Your items", own)) + catalogueGroups).filter { it.names.isNotEmpty() },
                 expanded = expanded,
+                added = added,
+                removing = removing && added.isNotEmpty(),
                 preferences = preferences,
             )
         }
