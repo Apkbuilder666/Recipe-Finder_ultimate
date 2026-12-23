@@ -1,8 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Android 12 and newer. Favourites are backed up; the API key is not. -->
+<!-- Android 12 and newer. Favourites are backed up; the API key is not. Photos are found again. -->
 <data-extraction-rules>
     <cloud-backup>
         <exclude domain="sharedpref" path="gemini_key.xml" />
+        <exclude domain="file" path="photos/" />
     </cloud-backup>
     <device-transfer>
         <exclude domain="sharedpref" path="gemini_key.xml" />

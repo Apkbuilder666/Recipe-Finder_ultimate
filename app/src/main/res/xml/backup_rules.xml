@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Android 11 and older. Favourites are backed up; the API key is not. -->
+<!-- Android 11 and older. Favourites are backed up; the API key and photos are not. -->
 <full-backup-content>
     <exclude domain="sharedpref" path="gemini_key.xml" />
+    <exclude domain="file" path="photos/" />
 </full-backup-content>

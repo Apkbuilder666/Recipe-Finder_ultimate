@@ -33,10 +33,12 @@ import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.family.recipefinder.R
+import com.family.recipefinder.data.photo.DishPhotos
 import com.family.recipefinder.model.Recipe
 import com.family.recipefinder.ui.theme.AppTheme
 import com.family.recipefinder.ui.theme.AppType
@@ -82,12 +84,12 @@ fun OutlinedPillButton(text: String, onClick: () -> Unit, modifier: Modifier = M
 
 /** A green text link with a full-size touch area. */
 @Composable
-fun TextLink(text: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
+fun TextLink(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, style: TextStyle = AppType.bodyBold) {
     Box(
         modifier.clip(RoundedCornerShape(12.dp)).clickable(role = Role.Button, onClick = onClick).heightIn(min = 44.dp),
         contentAlignment = Alignment.CenterStart,
     ) {
-        Text(text, style = AppType.bodyBold, color = AppTheme.colors.green)
+        Text(text, style = style, color = AppTheme.colors.green)
     }
 }
 
@@ -145,7 +147,14 @@ fun ChoiceChip(text: String, selected: Boolean, onClick: () -> Unit, modifier: M
 
 /** The rounded card with a coloured title band. [showMissing] is off for favourites, where the pantry may have changed. */
 @Composable
-fun RecipeCard(recipe: Recipe, band: Color, showMissing: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier) {
+fun RecipeCard(
+    recipe: Recipe,
+    band: Color,
+    photos: DishPhotos,
+    showMissing: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
     val colors = AppTheme.colors
     val shape = RoundedCornerShape(24.dp)
     Column(
@@ -162,6 +171,7 @@ fun RecipeCard(recipe: Recipe, band: Color, showMissing: Boolean, onClick: () ->
             color = colors.onBand,
             modifier = Modifier.fillMaxWidth().background(band).padding(20.dp),
         )
+        CardPhoto(photos, recipe, keep = !showMissing)
         Column(Modifier.padding(horizontal = 20.dp, vertical = 16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             val kind = if (recipe.isVeg) "Veg" else "Non-veg"
             Text("${recipe.minutes} min · ${recipe.difficulty.label} · $kind", style = AppType.body, color = colors.text)

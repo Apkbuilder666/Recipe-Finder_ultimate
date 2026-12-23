@@ -57,6 +57,7 @@ To try the app against a fake server, build with `./gradlew assembleDebug -Pgemi
 | --- | --- |
 | `data/gemini` | API client, prompt and JSON schema, parsing and checks, error messages |
 | `data/local`, `data` | Room database, repositories, ingredient list |
+| `data/photo` | Dish photos from Wikimedia Commons |
 | `model` | Recipe and preferences |
 | `ui` | Theme, shared components, one folder per screen, navigation |
 
@@ -67,5 +68,10 @@ To try the app against a fake server, build with `./gradlew assembleDebug -Pgemi
 - **Checks:** broken recipes are dropped, and so are dishes that break the diet, time, allergy or extra-item preferences.
   If fewer than three are left, the app asks once more, so one tap uses one or two requests. The allergy check matches
   words. It is a safety net, not a guarantee.
+
+- **Photos:** real photographs from [Wikimedia Commons](https://commons.wikimedia.org), found by the dish's name, which is all that
+  is sent there. A photo is used only if its name matches the dish, and it was uploaded before July 2022 or carries camera
+  data, and nothing marks it as AI-made. This makes AI pictures very unlikely, but can't rule them out. Without a match there
+  is no picture, only a link to a web search. Photos of favourites are stored on the phone.
 
 Fonts: [Fraunces](third_party/fonts/Fraunces-OFL.txt) and [Nunito](third_party/fonts/Nunito-OFL.txt), SIL Open Font License.

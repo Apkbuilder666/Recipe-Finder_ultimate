@@ -23,6 +23,7 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import com.family.recipefinder.RecipeFinderApp
+import com.family.recipefinder.data.photo.DishPhotos
 import com.family.recipefinder.model.Recipe
 import com.family.recipefinder.ui.favourites.FavouritesScreen
 import com.family.recipefinder.ui.favourites.FavouritesViewModel
@@ -56,7 +57,7 @@ fun RecipeFinderNavigation(app: RecipeFinderApp, nav: NavHostController = rememb
             initializer { SuggestionsViewModel(app.suggestions, app.pantry, app.models, createSavedStateHandle()) }
         },
     )
-    val favourites: FavouritesViewModel = viewModel(factory = viewModelFactory { initializer { FavouritesViewModel(app.favourites) } })
+    val favourites: FavouritesViewModel = viewModel(factory = viewModelFactory { initializer { FavouritesViewModel(app.favourites, app.photos) } })
 
     NavHost(
         nav,
@@ -92,6 +93,7 @@ fun RecipeFinderNavigation(app: RecipeFinderApp, nav: NavHostController = rememb
             val state by suggestions.state.collectAsStateWithLifecycle()
             SuggestionsScreen(
                 state = state,
+                photos = app.photos,
                 onBack = dropUnlessResumed { nav.popBackStack() },
                 onOpen = { nav.navigate("suggestions/${it.id}") { launchSingleTop = true } },
                 onShowDifferent = suggestions::showDifferent,
@@ -102,19 +104,20 @@ fun RecipeFinderNavigation(app: RecipeFinderApp, nav: NavHostController = rememb
             val recipes by favourites.favourites.collectAsStateWithLifecycle()
             FavouritesScreen(
                 recipes = recipes,
+                photos = app.photos,
                 onBack = dropUnlessResumed { nav.popBackStack() },
                 onOpen = { nav.navigate("favourites/${it.id}") { launchSingleTop = true } },
             )
         }
         composable(Routes.SUGGESTED_RECIPE) { entry ->
             val id = entry.arguments?.getString("id").orEmpty()
-            RecipeRoute(suggestions.recipe(id), favourites, "Suggestions", dropUnlessResumed { nav.popBackStack() })
+            RecipeRoute(suggestions.recipe(id), app.photos, favourites, "Suggestions", dropUnlessResumed { nav.popBackStack() })
         }
         composable(Routes.FAVOURITE_RECIPE) { entry ->
             val id = entry.arguments?.getString("id").orEmpty()
             val saved by favourites.favourites.collectAsStateWithLifecycle()
             if (saved != null) {
-                RecipeRoute(saved?.find { it.id == id }, favourites, "Favourites", dropUnlessResumed { nav.popBackStack() })
+                RecipeRoute(saved?.find { it.id == id }, app.photos, favourites, "Favourites", dropUnlessResumed { nav.popBackStack() })
             }
         }
         composable(Routes.SETTINGS) {
@@ -126,7 +129,7 @@ fun RecipeFinderNavigation(app: RecipeFinderApp, nav: NavHostController = rememb
 }
 
 @Composable
-private fun RecipeRoute(found: Recipe?, favourites: FavouritesViewModel, backLabel: String, onBack: () -> Unit) {
+private fun RecipeRoute(found: Recipe?, photos: DishPhotos, favourites: FavouritesViewModel, backLabel: String, onBack: () -> Unit) {
     // Kept with the screen, so that removing a favourite (or rotating after that) doesn't make the open recipe vanish.
     val kept by rememberSaveable { mutableStateOf(found?.let { Json.encodeToString(it) }) }
     val recipe = found ?: kept?.let { Json.decodeFromString<Recipe>(it) }
@@ -137,6 +140,7 @@ private fun RecipeRoute(found: Recipe?, favourites: FavouritesViewModel, backLab
     val saved by favourites.favourites.collectAsStateWithLifecycle()
     RecipeScreen(
         recipe = recipe,
+        photos = photos,
         isSaved = saved.orEmpty().any { it.id == recipe.id },
         backLabel = backLabel,
         onBack = onBack,

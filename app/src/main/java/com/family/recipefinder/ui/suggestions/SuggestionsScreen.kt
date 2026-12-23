@@ -18,6 +18,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.family.recipefinder.data.gemini.AppError
+import com.family.recipefinder.data.photo.DishPhotos
 import com.family.recipefinder.model.Recipe
 import com.family.recipefinder.ui.components.Art
 import com.family.recipefinder.ui.components.BackLink
@@ -35,6 +36,7 @@ import com.family.recipefinder.ui.theme.AppType
 @Composable
 fun SuggestionsScreen(
     state: SuggestionsState,
+    photos: DishPhotos,
     onBack: () -> Unit,
     onOpen: (Recipe) -> Unit,
     onShowDifferent: () -> Unit,
@@ -58,7 +60,7 @@ fun SuggestionsScreen(
                     is SuggestionsState.Ready -> Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
                         Title("Here's what you can cook", bottom = 0)
                         shown.recipes.forEachIndexed { index, recipe ->
-                            RecipeCard(recipe, colors.bands[index % colors.bands.size], showMissing = true, onClick = { onOpen(recipe) })
+                            RecipeCard(recipe, colors.bands[index % colors.bands.size], photos, showMissing = true, onClick = { onOpen(recipe) })
                         }
                         OutlinedPillButton("Show different dishes", onShowDifferent)
                     }

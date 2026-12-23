@@ -58,6 +58,7 @@ internal object RecipeParser {
             servings = raw.servings,
             ingredients = ingredients,
             steps = steps,
+            knownAs = raw.knownAs.orEmpty().tidy(),
         )
     }
 
@@ -87,6 +88,7 @@ internal object RecipeParser {
         val servings: Int,
         val ingredients: List<RawIngredient>,
         val steps: List<String>,
+        @SerialName("known_as") val knownAs: String? = null,
     )
 
     @Serializable

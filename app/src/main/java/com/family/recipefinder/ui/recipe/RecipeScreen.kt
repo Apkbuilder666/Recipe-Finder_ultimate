@@ -32,6 +32,7 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.family.recipefinder.R
+import com.family.recipefinder.data.photo.DishPhotos
 import com.family.recipefinder.model.Recipe
 import com.family.recipefinder.model.RecipeIngredient
 import com.family.recipefinder.ui.components.Art
@@ -39,6 +40,7 @@ import com.family.recipefinder.ui.components.BackLink
 import com.family.recipefinder.ui.components.FilledPillButton
 import com.family.recipefinder.ui.components.MessagePanel
 import com.family.recipefinder.ui.components.OutlinedPillButton
+import com.family.recipefinder.ui.components.RecipePhoto
 import com.family.recipefinder.ui.components.Screen
 import com.family.recipefinder.ui.components.pageWidth
 import com.family.recipefinder.ui.components.topPadding
@@ -48,7 +50,14 @@ import com.family.recipefinder.ui.theme.AppType
 const val EXPERIMENTAL_NOTE = "AI instructions can be wrong. Check times and doneness."
 
 @Composable
-fun RecipeScreen(recipe: Recipe, isSaved: Boolean, backLabel: String, onBack: () -> Unit, onSetSaved: (Boolean) -> Unit) {
+fun RecipeScreen(
+    recipe: Recipe,
+    photos: DishPhotos,
+    isSaved: Boolean,
+    backLabel: String,
+    onBack: () -> Unit,
+    onSetSaved: (Boolean) -> Unit,
+) {
     val colors = AppTheme.colors
     // Which ingredients are ticked off, by position: a dish can list the same item twice.
     var ticked by rememberSaveable(recipe.id) { mutableStateOf(emptyList<Int>()) }
@@ -83,6 +92,7 @@ fun RecipeScreen(recipe: Recipe, isSaved: Boolean, backLabel: String, onBack: ()
         }
 
         Column(Modifier.pageWidth()) {
+            RecipePhoto(photos, recipe, keep = isSaved, modifier = Modifier.padding(top = 20.dp))
             Text(
                 "Ingredients",
                 style = AppType.section,

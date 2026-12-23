@@ -12,6 +12,8 @@ data class Recipe(
     val servings: Int,
     val ingredients: List<RecipeIngredient>,
     val steps: List<String>,
+    /** The name most people know the dish by, for finding a photo. Empty in recipes saved before 1.3. */
+    val knownAs: String = "",
 ) {
     val missing: List<String> get() = ingredients.filterNot { it.inPantry }.map { it.item }
 }

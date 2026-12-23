@@ -9,6 +9,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import com.family.recipefinder.data.photo.DishPhotos
 import com.family.recipefinder.model.Recipe
 import com.family.recipefinder.ui.components.Art
 import com.family.recipefinder.ui.components.BackLink
@@ -23,7 +24,7 @@ import com.family.recipefinder.ui.theme.AppType
 
 /** @param recipes null while they are being read from the phone. */
 @Composable
-fun FavouritesScreen(recipes: List<Recipe>?, onBack: () -> Unit, onOpen: (Recipe) -> Unit) {
+fun FavouritesScreen(recipes: List<Recipe>?, photos: DishPhotos, onBack: () -> Unit, onOpen: (Recipe) -> Unit) {
     val colors = AppTheme.colors
     Screen(topColor = colors.background) {
         Column(Modifier.pageWidth().padding(top = topPadding(24.dp))) {
@@ -44,7 +45,7 @@ fun FavouritesScreen(recipes: List<Recipe>?, onBack: () -> Unit, onOpen: (Recipe
 
                 else -> Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
                     recipes.forEachIndexed { index, recipe ->
-                        RecipeCard(recipe, colors.bands[index % colors.bands.size], showMissing = false, onClick = { onOpen(recipe) })
+                        RecipeCard(recipe, colors.bands[index % colors.bands.size], photos, showMissing = false, onClick = { onOpen(recipe) })
                     }
                 }
             }

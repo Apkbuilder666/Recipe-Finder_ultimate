@@ -1,6 +1,7 @@
 package com.family.recipefinder.ui
 
 import android.app.Application
+import android.graphics.Bitmap
 import androidx.activity.ComponentActivity
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -18,7 +19,11 @@ import com.family.recipefinder.TestData
 import com.family.recipefinder.data.ModelRepository
 import com.family.recipefinder.data.gemini.AppError
 import com.family.recipefinder.data.gemini.GeminiModel
+import com.family.recipefinder.data.photo.CommonsPhoto
+import com.family.recipefinder.data.photo.DishPhotos
+import com.family.recipefinder.data.photo.PhotoResult
 import com.family.recipefinder.model.Preferences
+import com.family.recipefinder.model.Recipe
 import com.family.recipefinder.ui.favourites.FavouritesScreen
 import com.family.recipefinder.ui.pantry.PantryScreen
 import com.family.recipefinder.ui.pantry.PantryViewModel
@@ -52,6 +57,18 @@ class ScreenshotTest {
 
     private fun shoot(name: String) = rule.onRoot().captureRoboImage("build/screenshots/$name.png")
 
+    /** No photo unless a test sets one, so that the first screenshots stay comparable with the design. */
+    private var photo: PhotoResult = PhotoResult.NotFound
+    private val photos = object : DishPhotos {
+        override fun peek(recipe: Recipe) = photo
+        override suspend fun find(recipe: Recipe, keep: Boolean) = photo
+    }
+
+    private fun usePhoto() {
+        val bitmap = Bitmap.createBitmap(960, 640, Bitmap.Config.ARGB_8888).apply { eraseColor(0xFF9C6B3F.toInt()) }
+        photo = PhotoResult.Found(CommonsPhoto("Tomato Pappu", "", "", "A. Photographer", "CC BY-SA 4.0"), bitmap)
+    }
+
     private val selected = listOf("Tomato", "Onion", "Rice", "Toor dal", "Curd")
 
     @Composable
@@ -60,11 +77,11 @@ class ScreenshotTest {
     )
 
     @Composable
-    private fun Suggestions(state: SuggestionsState = SuggestionsState.Ready(TestData.recipes)) = SuggestionsScreen(state, {}, {}, {}, {})
+    private fun Suggestions(state: SuggestionsState = SuggestionsState.Ready(TestData.recipes)) = SuggestionsScreen(state, photos, {}, {}, {}, {})
 
     @Composable
     private fun Recipe(saved: Boolean = false) =
-        RecipeScreen(TestData.tomatoPappu, saved, if (saved) "Favourites" else "Suggestions", {}, {})
+        RecipeScreen(TestData.tomatoPappu, photos, saved, if (saved) "Favourites" else "Suggestions", {}, {})
 
     private val models = listOf(ModelRepository.DEFAULT, GeminiModel("gemini-helium", "Gemini Helium"))
 
@@ -76,8 +93,8 @@ class ScreenshotTest {
     @Test fun suggestionsDark() { show(dark = true) { Suggestions() }; shoot("suggestions_dark") }
     @Test fun recipeDark() { show(dark = true) { Recipe() }; shoot("recipe_dark") }
     @Test fun settings() { show { SettingsScreen(SettingsState(models = models, loading = false), {}, {}, {}, { true }, {}) }; shoot("settings") }
-    @Test fun favourites() { show { FavouritesScreen(TestData.recipes, {}, {}) }; shoot("favourites") }
-    @Test fun favouritesEmpty() { show { FavouritesScreen(emptyList(), {}, {}) }; shoot("favourites_empty") }
+    @Test fun favourites() { show { FavouritesScreen(TestData.recipes, photos, {}, {}) }; shoot("favourites") }
+    @Test fun favouritesEmpty() { show { FavouritesScreen(emptyList(), photos, {}, {}) }; shoot("favourites_empty") }
     @Test fun error() { show { Suggestions(SuggestionsState.Failed(AppError.NO_INTERNET)) }; shoot("error_internet") }
     @Test fun errorModelDark() { show(dark = true) { Suggestions(SuggestionsState.Failed(AppError.MODEL_UNAVAILABLE, "gemini-x · HTTP 404 · model_not_found · The model was not found.")) }; shoot("error_model_dark") }
 
@@ -92,6 +109,23 @@ class ScreenshotTest {
     fun settingsOffline() {
         show { SettingsScreen(SettingsState(loading = false, error = AppError.NO_INTERNET), {}, {}, {}, { true }, {}) }
         shoot("settings_offline")
+    }
+
+    @Test
+    fun photosWithCredit() {
+        usePhoto()
+        show { Recipe() }
+        rule.onNodeWithContentDescription("Photo of Tomato Pappu").assertIsDisplayed()
+        rule.onNodeWithText("Photo: A. Photographer · CC BY-SA 4.0 · Wikimedia Commons").assertIsDisplayed()
+        shoot("recipe_photo")
+    }
+
+    @Test
+    @Config(sdk = [26, 36], qualifiers = "w320dp-h480dp-hdpi")
+    fun smallCardsWithPhotosScroll() {
+        usePhoto()
+        show(fontScale = 1.3f) { Suggestions() }
+        rule.onNodeWithText("Show different dishes").performScrollTo().assertIsDisplayed()
     }
 
     @Test

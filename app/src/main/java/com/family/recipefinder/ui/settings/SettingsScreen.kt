@@ -49,6 +49,7 @@ import com.family.recipefinder.data.gemini.GeminiModel
 import com.family.recipefinder.ui.components.BackLink
 import com.family.recipefinder.ui.components.Screen
 import com.family.recipefinder.ui.components.TextLink
+import com.family.recipefinder.ui.components.open
 import com.family.recipefinder.ui.components.pageWidth
 import com.family.recipefinder.ui.components.topPadding
 import com.family.recipefinder.ui.theme.AppTheme
@@ -169,13 +170,7 @@ private fun ApiKeyCard(state: SettingsState, onSave: (String) -> Boolean, onRemo
         }
         Text("Kept only on this phone, and sent only to Google with each request.", style = AppType.small, color = colors.text)
         Row(horizontalArrangement = Arrangement.spacedBy(24.dp)) {
-            TextLink("Get a key", {
-                try {
-                    links.openUri("https://aistudio.google.com/api-keys")
-                } catch (_: IllegalArgumentException) {
-                    // No browser on this phone.
-                }
-            })
+            TextLink("Get a key", { links.open("https://aistudio.google.com/api-keys") })
             if (state.ownKeyEnding != null) TextLink("Remove key", onRemove)
         }
     }

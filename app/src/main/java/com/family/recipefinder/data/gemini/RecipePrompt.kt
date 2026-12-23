@@ -23,6 +23,7 @@ internal object RecipePrompt {
         Write amounts for the number of servings, such as "1 cup" or "3 chopped". Keep item names short.
         Write 3 to 8 short steps in plain English, with heat levels, times and signs of doneness. Do not number them.
         Use the dish's usual name as the title, without adjectives.
+        known_as is the most widely known English spelling of the same dish, such as "Lemon rice" for Pulihora. Never a different dish.
     """.trimIndent()
 
     /** Each "Show different dishes" takes the next hint, so that repeats are rare without sending past results. */
@@ -70,6 +71,7 @@ internal object RecipePrompt {
                 "type": "object",
                 "properties": {
                   "title": {"type": "string"},
+                  "known_as": {"type": "string"},
                   "minutes": {"type": "integer"},
                   "difficulty": {"type": "string", "enum": ["Easy", "Medium", "Hard"]},
                   "is_veg": {"type": "boolean"},
@@ -88,7 +90,7 @@ internal object RecipePrompt {
                   },
                   "steps": {"type": "array", "items": {"type": "string"}}
                 },
-                "required": ["title", "minutes", "difficulty", "is_veg", "servings", "ingredients", "steps"]
+                "required": ["title", "known_as", "minutes", "difficulty", "is_veg", "servings", "ingredients", "steps"]
               }
             }
           },

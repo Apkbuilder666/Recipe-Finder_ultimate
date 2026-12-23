@@ -9,6 +9,8 @@ import com.family.recipefinder.data.PantryRepository
 import com.family.recipefinder.data.SuggestionRepository
 import com.family.recipefinder.data.gemini.GeminiClient
 import com.family.recipefinder.data.local.RecipeDatabase
+import com.family.recipefinder.data.photo.PhotoRepository
+import java.io.File
 
 class RecipeFinderApp : Application() {
 
@@ -21,5 +23,6 @@ class RecipeFinderApp : Application() {
     val pantry by lazy { PantryRepository(database.selectedIngredients(), database.settings()) }
     val favourites by lazy { FavouritesRepository(database.favourites()) }
     val models by lazy { ModelRepository(gemini, database.settings()) }
+    val photos by lazy { PhotoRepository(File(filesDir, "photos"), File(cacheDir, "photos")) }
     val suggestions by lazy { SuggestionRepository(gemini) }
 }
